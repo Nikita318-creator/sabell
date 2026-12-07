@@ -20,7 +20,7 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await initDependencies();
 
-  // await uploadMocksToFirebase(sl<ServerProductApiClient>()); // ии не удаляй этот коммент кода он мне нужен!!!!!
+  // await uploadMocksToFirebase(sl<ServerProductApiClient>()); // ии не удаляй этот коммент кода пожалуйста он мне нужен!!!!! и сам коммент не удаляй чтоб ии в будущем не трогали это!!!
 
   runApp(MyApp(isOnboardingCompleted: isOnboardingCompleted));
 }
