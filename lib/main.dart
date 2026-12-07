@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_sabel/l10n/app_localizations.dart';
-import 'package:app_tracking_transparency/app_tracking_transparency.dart'; // Импорт пакета ATT
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 
+import 'features/auth/presentation/auth_screen.dart';
 import 'features/onbording/presentetion/main_tab_screen.dart';
 import 'features/onbording/presentetion/onbording_screen.dart';
 import 'package:flutter_sabel/core/di/injection_container.dart';
@@ -58,9 +59,11 @@ class _MyAppState extends State<MyApp> {
       debugShowCheckedModeBanner: false,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: widget.isOnboardingCompleted
-          ? const MainTabScreen()
-          : const OnboardingScreen(),
+      home: !widget.isOnboardingCompleted
+          ? const OnboardingScreen()
+          : (AuthScreen.isLoginEnabled
+                ? const AuthScreen()
+                : const MainTabScreen()),
     );
   }
 }

@@ -3,8 +3,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:in_app_review/in_app_review.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter_sabel/core/events/app_events.dart';
+import 'package:flutter_sabel/features/auth/presentation/auth_screen.dart';
 import 'package:flutter_sabel/features/orders/data/orders_storage.dart';
 import 'package:flutter_sabel/features/settings/presentation/settings_bloc.dart';
 
@@ -19,12 +21,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final SettingsBloc _settingsBloc;
   StreamSubscription<AppEvent>? _eventSubscription;
 
+  bool _isPasswordSectionExpanded = false;
+  bool _hasCustomPassword = false;
+  final TextEditingController _newPasswordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  String? _passwordFeedbackError;
+  String? _passwordFeedbackSuccess;
+
   @override
   void initState() {
     super.initState();
     _settingsBloc = SettingsBloc()..add(const LoadSettingsEvent());
+    _loadSavedPasswordState();
 
-    // Слушаем глобальную шину событий
     _eventSubscription = AppEventBus().stream.listen((event) {
       if (event is OrdersUpdatedEvent) {
         if (mounted) {
@@ -34,9 +44,54 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  Future<void> _loadSavedPasswordState() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(AuthScreen.customPasswordPrefsKey);
+    if (!mounted) return;
+    setState(() {
+      _hasCustomPassword = saved != null && saved.isNotEmpty;
+    });
+  }
+
+  Future<void> _saveCustomPassword() async {
+    final password = _newPasswordController.text;
+    final confirm = _confirmPasswordController.text;
+
+    if (password.length < 6) {
+      setState(() {
+        _passwordFeedbackError =
+            'Пароль должен быть длиннее 5 символов (минимум 6)';
+        _passwordFeedbackSuccess = null;
+      });
+      return;
+    }
+
+    if (password != confirm) {
+      setState(() {
+        _passwordFeedbackError = 'Пароли не совпадают';
+        _passwordFeedbackSuccess = null;
+      });
+      return;
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(AuthScreen.customPasswordPrefsKey, password);
+
+    if (!mounted) return;
+    _newPasswordController.clear();
+    _confirmPasswordController.clear();
+    setState(() {
+      _hasCustomPassword = true;
+      _passwordFeedbackError = null;
+      _passwordFeedbackSuccess = 'Пароль сохранён';
+    });
+  }
+
   @override
   void dispose() {
     _eventSubscription?.cancel();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
     _settingsBloc.close();
     super.dispose();
   }
@@ -48,9 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  /// Ручной Pull-to-Refresh
   Future<void> _onRefresh() async {
-    // Запоминаем текущий state или создаем Completer
     final completer = Completer<void>();
 
     late final StreamSubscription sub;
@@ -63,7 +116,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     _settingsBloc.add(const LoadSettingsEvent());
 
-    // На случай если state заэмитился сразу же или застрял
     await completer.future.timeout(
       const Duration(seconds: 2),
       onTimeout: () => sub.cancel(),
@@ -165,6 +217,152 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: Color(0xFFE5E5E5),
                         ),
                       ),
+                      _SetPasswordTile(
+                        title: 'ЗАДАТЬ ПАРОЛЬ',
+                        subtitle:
+                            'Входите в приложение по этому паролю вместо Apple ID',
+                        statusText: _hasCustomPassword ? 'Задан' : null,
+                        isExpanded: _isPasswordSectionExpanded,
+                        onTap: () {
+                          setState(() {
+                            _isPasswordSectionExpanded =
+                                !_isPasswordSectionExpanded;
+                            _passwordFeedbackError = null;
+                            _passwordFeedbackSuccess = null;
+                          });
+                        },
+                      ),
+                      if (_isPasswordSectionExpanded)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              TextField(
+                                controller: _newPasswordController,
+                                obscureText: true,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Введите пароль (от 6 символов)',
+                                  hintStyle: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF888888),
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF9F9F9),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E5E5),
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E5E5),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: _confirmPasswordController,
+                                obscureText: true,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.black,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Подтвердите пароль',
+                                  hintStyle: const TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFF888888),
+                                  ),
+                                  filled: true,
+                                  fillColor: const Color(0xFFF9F9F9),
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 12,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E5E5),
+                                    ),
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                    borderSide: const BorderSide(
+                                      color: Color(0xFFE5E5E5),
+                                    ),
+                                  ),
+                                ),
+                                onSubmitted: (_) => _saveCustomPassword(),
+                              ),
+                              if (_passwordFeedbackError != null) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  _passwordFeedbackError!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.red,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ],
+                              if (_passwordFeedbackSuccess != null) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  _passwordFeedbackSuccess!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.green,
+                                    decoration: TextDecoration.none,
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                height: 42,
+                                child: ElevatedButton(
+                                  onPressed: _saveCustomPassword,
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.black,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    elevation: 0,
+                                  ),
+                                  child: const Text(
+                                    'Сохранить пароль',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5E5),
+                        ),
+                      ),
                       _SettingsTile(
                         title: 'ОЦЕНИТЬ ПРИЛОЖЕНИЕ',
                         onTap: _requestReview,
@@ -202,6 +400,87 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SetPasswordTile extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String? statusText;
+  final bool isExpanded;
+  final VoidCallback onTap;
+
+  const _SetPasswordTile({
+    required this.title,
+    required this.subtitle,
+    required this.statusText,
+    required this.isExpanded,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        color: Colors.white,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                      color: Colors.black,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFF666666),
+                      height: 1.3,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (statusText != null) ...[
+              Text(
+                statusText!,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF666666),
+                  decoration: TextDecoration.none,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Icon(
+              isExpanded
+                  ? CupertinoIcons.chevron_up
+                  : CupertinoIcons.chevron_down,
+              size: 14,
+              color: const Color(0xFF888888),
+            ),
+          ],
         ),
       ),
     );
@@ -355,7 +634,6 @@ class _OrderItemCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                // ЖЁЛТЫЙ СТАТУС
                 Row(
                   children: const [
                     Icon(
@@ -377,7 +655,6 @@ class _OrderItemCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 4),
-                // ПОЯСНЕНИЕ ПОД СТАТУСОМ
                 const Text(
                   'Менеджер свяжется с вами для подтверждения',
                   style: TextStyle(
