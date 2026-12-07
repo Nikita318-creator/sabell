@@ -8,7 +8,6 @@ import 'package:flutter_sabel/features/catalog/presentation/catalog_screen.dart'
 import '../logic/home_bloc.dart';
 import '../logic/home_event.dart';
 import '../logic/home_state.dart';
-import 'package:flutter_sabel/l10n/app_localizations.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});

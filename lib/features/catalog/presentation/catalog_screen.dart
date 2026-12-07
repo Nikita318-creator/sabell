@@ -331,8 +331,9 @@ class CatalogProductDetailScreen extends StatelessWidget {
                                                 child,
                                                 loadingProgress,
                                               ) {
-                                                if (loadingProgress == null)
+                                                if (loadingProgress == null) {
                                                   return child;
+                                                }
                                                 return const Center(
                                                   child:
                                                       CupertinoActivityIndicator(
@@ -387,8 +388,8 @@ class CatalogProductDetailScreen extends StatelessWidget {
                                               shape: BoxShape.circle,
                                               color: isSelected
                                                   ? Colors.black
-                                                  : Colors.black.withOpacity(
-                                                      0.25,
+                                                  : Colors.black.withValues(
+                                                      alpha: 0.25,
                                                     ),
                                             ),
                                           );

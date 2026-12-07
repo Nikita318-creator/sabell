@@ -14,9 +14,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
 
   late final AppLifecycleListener _lifecycleListener;
 
-  HomeBloc({required ServerProductRepository repository})
-    : _repository = repository,
-      super(const HomeInitialState()) {
+  HomeBloc({required this._repository}) : super(const HomeInitialState()) {
     on<LoadHomeDataEvent>(_onLoadHomeData);
     on<HomeAppResumedEvent>(_onAppResumed);
     on<HomePullToRefreshEvent>(_onHomePullToRefresh);

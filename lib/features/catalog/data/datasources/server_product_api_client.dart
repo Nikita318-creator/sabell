@@ -16,6 +16,7 @@ class ServerProductApiClientImpl implements ServerProductApiClient {
   ///////// ======== /////////
 
   // В ServerProductApiClientImpl:
+  @override
   Future<void> seedMockProducts(List<Map<String, dynamic>> mockList) async {
     final batch = firestore.batch();
     final collection = firestore.collection('products');

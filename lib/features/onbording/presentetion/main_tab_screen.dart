@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_sabel/core/di/injection_container.dart';
 import 'package:flutter_sabel/features/catalog/data/repositories/server_product_repository.dart';
 import 'package:flutter_sabel/features/cart/logic/bloc/cart_bloc.dart';
-import 'package:flutter_sabel/features/cart/logic/bloc/cart_event.dart';
 import 'package:flutter_sabel/features/catalog/presentation/catalog_screen.dart';
 import 'package:flutter_sabel/features/home/presentation/home_screen.dart';
 import 'package:flutter_sabel/features/search/presentation/search_screen.dart';
