@@ -87,6 +87,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  void _navigateToAuthScreen() {
+    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthScreen()),
+      (route) => false,
+    );
+  }
+
+  void _handleLogout() {
+    _navigateToAuthScreen();
+  }
+
+  void _confirmAndDeleteAccount() {
+    showCupertinoDialog<void>(
+      context: context,
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: const Text('Удаление аккаунта'),
+        content: const Text('Все ваши данные будут безвозвратно стёрты.'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Отмена'),
+          ),
+          CupertinoDialogAction(
+            isDestructiveAction: true,
+            onPressed: () async {
+              Navigator.of(dialogContext).pop();
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.clear();
+              _navigateToAuthScreen();
+            },
+            child: const Text('Удалить'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _eventSubscription?.cancel();
@@ -393,6 +431,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: Color(0xFFE5E5E5),
                         ),
                       ),
+                      _SettingsTile(
+                        title: 'ВЫЙТИ ИЗ АККАУНТА',
+                        onTap: _handleLogout,
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5E5),
+                        ),
+                      ),
+                      _SettingsTile(
+                        title: 'УДАЛИТЬ АККАУНТ',
+                        titleColor: Colors.red,
+                        onTap: _confirmAndDeleteAccount,
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 16),
+                        child: Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          color: Color(0xFFE5E5E5),
+                        ),
+                      ),
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -677,10 +740,14 @@ class _OrderItemCard extends StatelessWidget {
 class _SettingsTile extends StatelessWidget {
   final String title;
   final String? value;
+  final Color titleColor;
   final VoidCallback onTap;
 
-  const _SettingsTile({required this.title, required this.onTap})
-    : value = null;
+  const _SettingsTile({
+    required this.title,
+    required this.onTap,
+    this.titleColor = Colors.black,
+  }) : value = null;
 
   @override
   Widget build(BuildContext context) {
@@ -696,11 +763,11 @@ class _SettingsTile extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1.2,
-                color: Colors.black,
+                color: titleColor,
                 decoration: TextDecoration.none,
               ),
             ),
